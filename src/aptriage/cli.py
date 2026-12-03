@@ -29,10 +29,11 @@ def build_parser() -> argparse.ArgumentParser:
         default=Path("reports/aptriage-report.md"),
         help="Markdown report destination (default: reports/aptriage-report.md)",
     )
+    analyze.add_argument("--ai", action='store_true')
     return parser
 
 
-def _run_analyze(input_path: Path, output_path: Path) -> int:
+def _run_analyze(input_path: Path, output_path: Path, use_ai: bool) -> int:
     try:
         scan = parse_nmap_xml(input_path)
     except NmapParseError as exc:
@@ -40,7 +41,8 @@ def _run_analyze(input_path: Path, output_path: Path) -> int:
         return 2
 
     findings = classify_scan(scan)
-    findings = AI_Enhancement(findings)
+    if use_ai:
+        findings = AI_Enhancement(findings)
     report = render_markdown_report(scan, findings)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(report, encoding="utf-8")
@@ -60,7 +62,7 @@ def _run_analyze(input_path: Path, output_path: Path) -> int:
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "analyze":
-        return _run_analyze(args.input, args.output)
+        return _run_analyze(args.input, args.output, args.ai)
     return 1
 
 
